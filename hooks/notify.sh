@@ -36,28 +36,15 @@ transcript=$(printf '%s' "$input" | jq -r '.transcript_path // empty')
 message=$(printf '%s' "$input" | jq -r '.message // empty')
 submitted=$(printf '%s' "$input" | jq -r '.prompt // empty')
 
-# Walk up the process tree to the first ancestor with a controlling tty (the claude process),
-# remembering our own ancestors so they are not mistaken for background tasks below.
+# Walk up the process tree to the first ancestor with a controlling tty (the claude process).
 tty=""
 claude_pid=""
-ancestors=" $$ "
 pid=$PPID
 while [ -n "$pid" ] && [ "$pid" -gt 1 ]; do
   t=$(ps -o tty= -p "$pid" | tr -d ' ')
   if [ -n "$t" ] && [ "$t" != "??" ]; then tty="/dev/$t"; claude_pid=$pid; break; fi
-  ancestors="$ancestors$pid "
   pid=$(ps -o ppid= -p "$pid" | tr -d ' ')
 done
-
-# A finished turn while background tasks (run_in_background commands, monitors) are still
-# running is just a progress update: the session is still working.
-# Claude Code runs each tool command in a shell sourced from ~/.claude/shell-snapshots.
-background=0
-if [ "$event" = "Stop" ] && [ -n "$claude_pid" ]; then
-  background=$(ps -A -o pid=,ppid=,command= \
-    | awk -v parent="$claude_pid" -v skip="$ancestors" \
-        '$2 == parent && /shell-snapshots/ && index(skip, " " $1 " ") == 0' | wc -l | tr -d ' ')
-fi
 
 # Is this session's tab the one you are looking at?
 front=false
@@ -99,7 +86,10 @@ case "$event" in
   SessionStart) status="idle" ;;
   UserPromptSubmit) status="working" ;;
   Notification) status="waiting" ;;
-  Stop) if [ "$background" -gt 0 ]; then status="working"; else status="done"; fi ;;
+  # Done even while background tasks (a dev server, a long build) still run: the answer is
+  # there and the session takes a new prompt. A task that ends later wakes the session, and
+  # that turn notifies again.
+  Stop) status="done" ;;
   SessionEnd) status="ended" ;;
   *) status="" ;;
 esac
@@ -137,8 +127,6 @@ fi
 
 # Notifications only for a finished turn or a prompt that waits for you.
 [ "$event" = "Stop" ] || [ "$event" = "Notification" ] || exit 0
-# A turn that ended with background tasks still running: wait for the turn after they finish.
-[ "$event" = "Stop" ] && [ "$background" -gt 0 ] && [ -z "$SESSION_DRAWER_EVERY_TURN" ] && exit 0
 # Stay quiet when this session's tab is in front: you are already looking at it.
 [ "$front" = true ] && exit 0
 # Claude Desktop shows its own banner when one of its sessions waits for you. A finished turn it
