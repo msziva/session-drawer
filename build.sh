@@ -19,6 +19,8 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$src/Info.plist" "$app/Contents/Info.plist"
 # The icon is drawn by icon/make-icon.swift: run that to change it.
 cp "$root/icon/AppIcon.icns" "$app/Contents/Resources/AppIcon.icns"
+# The notification sounds: a notification can only name a sound file of its app.
+cp /System/Library/Sounds/Glass.aiff /System/Library/Sounds/Ping.aiff "$app/Contents/Resources/"
 swiftc -O -o "$app/Contents/MacOS/SessionDrawer" "$src"/*.swift
 identity="${SESSION_DRAWER_SIGN_IDENTITY:-}"
 if [ -z "$identity" ]; then

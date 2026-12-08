@@ -1,7 +1,7 @@
 // session-drawer: notifications and a menu bar session list for Claude Code sessions in
 // Terminal.app. Clicking a notification or a listed session brings its tab to front.
 //
-// Usage: SessionDrawer --title T --body B --id SESSION_ID --tty /dev/ttysNNN
+// Usage: SessionDrawer --title T --body B --id SESSION_ID --tty /dev/ttysNNN [--sound Glass]
 //   posts one notification and quits (this is what the hook runs).
 // Launched without arguments (at login, or by a notification click) it stays in the menu bar.
 import AppKit
@@ -24,6 +24,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             let content = UNMutableNotificationContent()
             content.title = title
             content.body = args["body"] ?? ""
+            // The sound is part of the notification, not played by the hook: turned off in
+            // System Settings, or silenced by a Focus, it goes quiet together with the banner.
+            // The file is in the app bundle (build.sh copies it there).
+            if let sound = args["sound"], !sound.isEmpty {
+                content.sound = UNNotificationSound(named: UNNotificationSoundName(sound + ".aiff"))
+            }
             content.userInfo = ["tty": args["tty"] ?? "", "id": args["id"] ?? "",
                                 "entrypoint": args["entrypoint"] ?? ""]
             // Same identifier per session: a newer notification replaces the older one.
@@ -39,7 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        completionHandler([.banner, .list])
+        completionHandler([.banner, .list, .sound])
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter,

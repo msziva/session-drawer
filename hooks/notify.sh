@@ -162,6 +162,5 @@ snippet=$(printf '%s' "$prompt" | cut -c 1-90)
 # Detached so a first-run permission prompt is not killed by the hook timeout.
 nohup "$HOME/Applications/SessionDrawer.app/Contents/MacOS/SessionDrawer" \
   --title "Claude · $label" --body "$body" --id "$session_id" --tty "$tty" \
-  --entrypoint "$CLAUDE_CODE_ENTRYPOINT" >/dev/null 2>&1 &
-nohup afplay "/System/Library/Sounds/$sound.aiff" >/dev/null 2>&1 &
+  --entrypoint "$CLAUDE_CODE_ENTRYPOINT" --sound "$sound" >/dev/null 2>&1 &
 exit 0

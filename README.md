@@ -8,6 +8,7 @@ When you run several Claude Code sessions in parallel, this shows what each one 
 
 - **Notifies on:** a finished turn (`Stop`), and a permission prompt or question that needs your answer (`Notification`)
 - **Shows:** the session name, plus the start of your last prompt. The name comes from `/rename` if you set one. Otherwise it is the session topic from the Terminal tab title, and if that is missing, the project folder.
+- **Sound:** *Glass* for a finished turn, *Ping* for a session that waits for you. The sound belongs to the notification, so turning the app's notifications or their sound off in System Settings, or a Focus, silences it too.
 - **Click:** brings Terminal.app to the front and selects that session's tab. The tab is matched by tty.
 - **One per session:** each session gets its own notification. A newer notification from a session replaces its older one, so they don't pile up.
 - **Every finished turn counts:** a turn that ends while the session still has background tasks running (a dev server, a long build) notifies like any other, because the session takes a new prompt by then. When such a task ends and wakes the session, that turn notifies again.
